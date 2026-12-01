@@ -26,7 +26,7 @@ java FriendlySecretSharing data/secret/baboon.png data/cover/panda.jpg
 Untuk menyimpan tabel hasil ke file teks:
  
 ```
-java FriendlySecretSharing data/secret/baboon.png data/cover/panda.jpg > hasil_noise.txt
+java FriendlySecretSharing data/secret/baboon.png data/cover/panda.jpg 
 ```
  
 ---
