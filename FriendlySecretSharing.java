@@ -4,18 +4,6 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.Random;
 
-/**
- * Friendly Secret Sharing Using Integer Number Representation
- * (Prasetyo, Chamnongthai, Intyanto - APICS 2022)
- * + pengujian ketahanan terhadap noise salt-and-pepper.
- *
- * Pembuatan share : Iq = I div Q,  Ir = I mod Q,  F1 = Iq XOR C,  F2 = Ir XOR C
- * Pemulihan       : I~ = (F1 XOR C) * Q + (F2 XOR C)
- *
- * Cara pakai:
- *   javac FriendlySecretSharing.java
- *   java FriendlySecretSharing data/secret/baboon.png data/cover/panda.jpg
- */
 public class FriendlySecretSharing {
 
     static final int Q = 16;                                    // konstanta pembagi
@@ -23,8 +11,6 @@ public class FriendlySecretSharing {
     static final String OUT = "output/";                        // folder hasil
 
     // ================== 1. BACA & SIMPAN GAMBAR ==================
-
-    /** Membaca gambar menjadi array [channel][y][x] (R, G, B). Ukuran disesuaikan bila w > 0. */
     static int[][][] readRGB(String path, int w, int h) throws Exception {
         BufferedImage img = ImageIO.read(new File(path));
         if (img == null) throw new IllegalArgumentException("Tidak bisa membaca: " + path);
@@ -47,7 +33,6 @@ public class FriendlySecretSharing {
         return px;
     }
 
-    /** Menyimpan array [channel][y][x] sebagai PNG (lossless). */
     static void writeRGB(int[][][] px, String path) throws Exception {
         int H = px[0].length, W = px[0][0].length;
         BufferedImage img = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
@@ -58,8 +43,6 @@ public class FriendlySecretSharing {
     }
 
     // ================== 2. FRIENDLY SECRET SHARING ==================
-
-    /** Membuat share F1 dan F2 dari secret I dan cover C. */
     static int[][][][] makeShares(int[][][] I, int[][][] C) {
         int H = I[0].length, W = I[0][0].length;
         int[][][] F1 = new int[3][H][W], F2 = new int[3][H][W];
@@ -74,7 +57,6 @@ public class FriendlySecretSharing {
         return new int[][][][]{F1, F2};
     }
 
-    /** Memulihkan secret dari F1, F2, dan cover C. */
     static int[][][] recover(int[][][] F1, int[][][] F2, int[][][] C) {
         int H = F1[0].length, W = F1[0][0].length;
         int[][][] R = new int[3][H][W];
@@ -89,8 +71,6 @@ public class FriendlySecretSharing {
     }
 
     // ================== 3. NOISE SALT-AND-PEPPER ==================
-
-    /** Piksel menjadi 0 jika r < d/2, menjadi 255 jika r < d, selain itu tetap. */
     static int[][][] saltPepper(int[][][] img, double d, long seed) {
         Random rnd = new Random(seed);
         int H = img[0].length, W = img[0][0].length;
@@ -123,7 +103,6 @@ public class FriendlySecretSharing {
         return mse == 0 ? Double.POSITIVE_INFINITY : 10 * Math.log10(255.0 * 255.0 / mse);
     }
 
-    /** SSIM jendela 8x8 (geser 4 piksel), dirata-rata untuk semua jendela dan 3 channel. */
     static double ssim(int[][][] A, int[][][] B) {
         final double C1 = Math.pow(0.01 * 255, 2), C2 = Math.pow(0.03 * 255, 2);
         final int win = 8, step = 4, n = win * win;
@@ -199,6 +178,5 @@ public class FriendlySecretSharing {
             System.out.println(tag + "\t" + fmt(m) + "\t" + fmt(psnr(m)) + "\t\t" + fmt(ssim(I, Rn)));
         }
         System.out.println();
-        System.out.println("Semua gambar hasil tersimpan di folder " + OUT);
     }
 }
