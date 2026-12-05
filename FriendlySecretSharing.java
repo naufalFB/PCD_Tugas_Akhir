@@ -1,14 +1,13 @@
-import javax.imageio.ImageIO;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
 import java.util.Random;
 
 public class FriendlySecretSharing {
 
     static final int Q = 16;                                    // konstanta pembagi
-    static final double[] DENSITY = {0.01, 0.05, 0.10, 0.20, 0.50}; // tingkat noise
-    static final String OUT = "output/";                        // folder hasil
+    static final double[] DENSITY = {0.01, 0.05, 0.10, 0.20, 0.50}; // tingkat noise                      
 
     // ================== 1. BACA & SIMPAN GAMBAR ==================
     static int[][][] readRGB(String path, int w, int h) throws Exception {
@@ -100,7 +99,10 @@ public class FriendlySecretSharing {
     }
 
     static double psnr(double mse) {
-        return mse == 0 ? Double.POSITIVE_INFINITY : 10 * Math.log10(255.0 * 255.0 / mse);
+        if (mse == 0)
+            return Double.POSITIVE_INFINITY;          
+        else
+            return 10 * Math.log10(255.0 * 255.0 / mse);
     }
 
     static double ssim(int[][][] A, int[][][] B) {
@@ -129,25 +131,28 @@ public class FriendlySecretSharing {
                     va /= n - 1;
                     vb /= n - 1;
                     cov /= n - 1;
-                    total += ((2 * ma * mb + C1) * (2 * cov + C2))
-                           / ((ma * ma + mb * mb + C1) * (va + vb + C2));
+                    total += ((2 * ma * mb + C1) * (2 * cov + C2)) / ((ma * ma + mb * mb + C1) * (va + vb + C2));
                     count++;
                 }
         return total / count;
     }
 
     static String fmt(double v) {
-        return Double.isInfinite(v) ? "inf" : String.format("%.4f", v);
+    if (Double.isInfinite(v))
+        return "inf";
+    else
+        return String.format("%.4f", v);
     }
 
     // ================== 5. MAIN ==================
 
     public static void main(String[] args) throws Exception {
+        String out = "output/";
         if (args.length < 2) {
             System.out.println("Pakai: java FriendlySecretSharing <secret> <cover>");
             return;
         }
-        new File(OUT).mkdirs();
+        new File(out).mkdirs();
         int[][][] I = readRGB(args[0], -1, -1);
         int H = I[0].length, W = I[0][0].length;
         int[][][] C = readRGB(args[1], W, H);
@@ -155,9 +160,9 @@ public class FriendlySecretSharing {
         // Pembuatan share dan pemulihan tanpa noise
         int[][][][] F = makeShares(I, C);
         int[][][] R = recover(F[0], F[1], C);
-        writeRGB(F[0], OUT + "F1.png");
-        writeRGB(F[1], OUT + "F2.png");
-        writeRGB(R, OUT + "recovered.png");
+        writeRGB(F[0], out + "F1.png");
+        writeRGB(F[1], out + "F2.png");
+        writeRGB(R, out + "recovered.png");
 
         System.out.println("Ukuran gambar: " + W + " x " + H + ", Q = " + Q);
         System.out.println();
@@ -171,9 +176,9 @@ public class FriendlySecretSharing {
             int[][][] F2n = saltPepper(F[1], d, 2);
             int[][][] Rn = recover(F1n, F2n, C);
             String tag = String.format("%.2f", d);
-            writeRGB(F1n, OUT + "F1_noise_" + tag + ".png");
-            writeRGB(F2n, OUT + "F2_noise_" + tag + ".png");
-            writeRGB(Rn, OUT + "recovered_noise_" + tag + ".png");
+            writeRGB(F1n, out + "F1_noise_" + tag + ".png");
+            writeRGB(F2n, out + "F2_noise_" + tag + ".png");
+            writeRGB(Rn, out + "recovered_noise_" + tag + ".png");
             m = mse(I, Rn);
             System.out.println(tag + "\t" + fmt(m) + "\t" + fmt(psnr(m)) + "\t\t" + fmt(ssim(I, Rn)));
         }
