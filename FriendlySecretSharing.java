@@ -6,11 +6,9 @@ import java.util.Random;
 
 public class FriendlySecretSharing {
 
-    static int Q = 16;                                          // konstanta pembagi (diubah-ubah di main)
-    static final int[] Q_LIST = {2, 4, 8, 16, 32, 64, 128};      // nilai Q yang diuji
-    static final double[] DENSITY = {0.00, 0.01, 0.05, 0.10, 0.20, 0.50}; // tingkat noise
+    static int Q = 16;   
 
-    // ================== 1. BACA & SIMPAN GAMBAR ==================
+    // 1. BACA & SIMPAN GAMBAR 
     static int[][][] readRGB(String path, int w, int h) throws Exception {
         BufferedImage img = ImageIO.read(new File(path));
         if (img == null) throw new IllegalArgumentException("Tidak bisa membaca: " + path);
@@ -42,7 +40,7 @@ public class FriendlySecretSharing {
         ImageIO.write(img, "png", new File(path));
     }
 
-    // ================== 2. FRIENDLY SECRET SHARING ==================
+    // 2. FRIENDLY SECRET SHARING 
     static int[][][][] makeShares(int[][][] I, int[][][] C) {
         int H = I[0].length, W = I[0][0].length;
         int[][][] F1 = new int[3][H][W], F2 = new int[3][H][W];
@@ -70,7 +68,7 @@ public class FriendlySecretSharing {
         return R;
     }
 
-    // ================== 3. NOISE SALT-AND-PEPPER ==================
+    // 3. NOISE SALT-AND-PEPPER
     static int[][][] saltPepper(int[][][] img, double d, long seed) {
         Random rnd = new Random(seed);
         int H = img[0].length, W = img[0][0].length;
@@ -84,7 +82,7 @@ public class FriendlySecretSharing {
         return out;
     }
 
-    // ================== 4. METRIK: MSE, PSNR, SSIM ==================
+    // 4. METRIK: MSE, PSNR, SSIM
 
     static double mse(int[][][] A, int[][][] B) {
         double sum = 0;
@@ -100,7 +98,10 @@ public class FriendlySecretSharing {
     }
 
     static double psnr(double mse) {
-        return mse == 0 ? Double.POSITIVE_INFINITY : 10 * Math.log10(255.0 * 255.0 / mse);
+        if (mse == 0)
+            return Double.POSITIVE_INFINITY;
+        else
+            return 10 * Math.log10(255.0 * 255.0 / mse);
     }
 
     static double ssim(int[][][] A, int[][][] B) {
@@ -137,12 +138,17 @@ public class FriendlySecretSharing {
     }
 
     static String fmt(double v) {
-        return Double.isInfinite(v) ? "inf" : String.format("%.4f", v);
+        if (Double.isInfinite(v))
+            return "inf";
+        else
+            return String.format("%.4f", v);
     }
 
-    // ================== 5. MAIN ==================
+    // 5. MAIN
 
     public static void main(String[] args) throws Exception {
+        int[] qList = {2, 4, 8, 16, 32, 64, 128};
+        double[] density = {0.00, 0.01, 0.05, 0.10, 0.20, 0.50};
         if (args.length < 2) {
             System.out.println("Pakai: java FriendlySecretSharing <secret> <cover>");
             return;
@@ -152,39 +158,55 @@ public class FriendlySecretSharing {
         int[][][] C = readRGB(args[1], W, H);
         System.out.println("Ukuran gambar: " + W + " x " + H);
 
+        // TABEL 1: kemiripan share dengan cover untuk setiap Q
         System.out.println();
-        System.out.println("TABEL 1");
+        System.out.println("TABEL 1 - Kemiripan share dengan cover");
         System.out.println("Q\tPSNR(C,F1)\tSSIM(C,F1)\tPSNR(C,F2)\tSSIM(C,F2)");
-        for (int q : Q_LIST) {
+        for (int q : qList) {
             Q = q;
             int[][][][] F = makeShares(I, C);
             System.out.println(q + "\t" + fmt(psnr(mse(C, F[0]))) + "\t\t" + fmt(ssim(C, F[0]))
                     + "\t\t" + fmt(psnr(mse(C, F[1]))) + "\t\t" + fmt(ssim(C, F[1])));
         }
 
-        StringBuilder head = new StringBuilder("Q");
-        for (double d : DENSITY) head.append("\t").append(String.format("%.2f", d));
-        StringBuilder tPsnr = new StringBuilder(), tSsim = new StringBuilder();
-        for (int q : Q_LIST) {
-            Q = q;
+        // Pengujian noise salt-and-pepper untuk setiap Q, hasilnya disimpan dulu
+        double[][] psnrTabel = new double[qList.length][density.length];
+        double[][] ssimTabel = new double[qList.length][density.length];
+        for (int i = 0; i < qList.length; i++) {
+            Q = qList[i];
             int[][][][] F = makeShares(I, C);
-            tPsnr.append(q);
-            tSsim.append(q);
-            for (double d : DENSITY) {
-                int[][][] R = recover(saltPepper(F[0], d, 1), saltPepper(F[1], d, 2), C);
-                tPsnr.append("\t").append(String.format(Double.isInfinite(psnr(mse(I, R))) ? "inf" : "%.2f", psnr(mse(I, R))));
-                tSsim.append("\t").append(String.format("%.4f", ssim(I, R)));
+            for (int j = 0; j < density.length; j++) {
+                int[][][] F1n = saltPepper(F[0], density[j], 1);
+                int[][][] F2n = saltPepper(F[1], density[j], 2);
+                int[][][] Rn = recover(F1n, F2n, C);
+                psnrTabel[i][j] = psnr(mse(I, Rn));
+                ssimTabel[i][j] = ssim(I, Rn);
             }
-            tPsnr.append("\n");
-            tSsim.append("\n");
+        }
+
+        // TABEL 2: PSNR hasil pemulihan (baris = Q, kolom = density)
+        System.out.println();
+        System.out.println("TABEL 2 - PSNR (dB) citra hasil pemulihan");
+        System.out.print("Q");
+        for (double d : density) System.out.print("\t" + String.format("%.2f", d));
+        System.out.println();
+        for (int i = 0; i < qList.length; i++) {
+            System.out.print(qList[i]);
+            for (int j = 0; j < density.length; j++) System.out.print("\t" + fmt(psnrTabel[i][j]));
+            System.out.println();
+        }
+
+        // TABEL 3: SSIM hasil pemulihan (baris = Q, kolom = density)
+        System.out.println();
+        System.out.println("TABEL 3 - SSIM citra hasil pemulihan");
+        System.out.print("Q");
+        for (double d : density) System.out.print("\t" + String.format("%.2f", d));
+        System.out.println();
+        for (int i = 0; i < qList.length; i++) {
+            System.out.print(qList[i]);
+            for (int j = 0; j < density.length; j++) System.out.print("\t" + fmt(ssimTabel[i][j]));
+            System.out.println();
         }
         System.out.println();
-        System.out.println("TABEL 2");
-        System.out.println(head);
-        System.out.print(tPsnr);
-        System.out.println();
-        System.out.println("TABEL 3");
-        System.out.println(head);
-        System.out.print(tSsim);
     }
 }
