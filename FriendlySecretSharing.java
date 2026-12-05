@@ -6,8 +6,7 @@ import java.util.Random;
 
 public class FriendlySecretSharing {
 
-    static final int Q = 16;                                    // konstanta pembagi
-    static final double[] DENSITY = {0.01, 0.05, 0.10, 0.20, 0.50}; // tingkat noise                      
+    static final int Q = 16;                                    // konstanta pembagi                    
 
     // ================== 1. BACA & SIMPAN GAMBAR ==================
     static int[][][] readRGB(String path, int w, int h) throws Exception {
@@ -148,6 +147,7 @@ public class FriendlySecretSharing {
 
     public static void main(String[] args) throws Exception {
         String out = "output/";
+        double[] density = {0.01, 0.05, 0.10, 0.20, 0.50};
         if (args.length < 2) {
             System.out.println("Pakai: java FriendlySecretSharing <secret> <cover>");
             return;
@@ -171,7 +171,7 @@ public class FriendlySecretSharing {
         System.out.println("0.00\t" + fmt(m) + "\t\t" + fmt(psnr(m)) + "\t\t" + fmt(ssim(I, R)));
 
         // Pengujian noise salt-and-pepper pada F1 dan F2
-        for (double d : DENSITY) {
+        for (double d : density) {
             int[][][] F1n = saltPepper(F[0], d, 1);
             int[][][] F2n = saltPepper(F[1], d, 2);
             int[][][] Rn = recover(F1n, F2n, C);
