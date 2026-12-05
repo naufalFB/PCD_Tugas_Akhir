@@ -8,7 +8,7 @@ public class FriendlySecretSharing {
 
     static int Q = 16;                                    // konstanta pembagi                    
 
-    // ================== 1. BACA & SIMPAN GAMBAR ==================
+    //  1. BACA & SIMPAN GAMBAR 
     static int[][][] readRGB(String path, int w, int h) throws Exception {
         BufferedImage img = ImageIO.read(new File(path));
         if (img == null) throw new IllegalArgumentException("Tidak bisa membaca: " + path);
@@ -40,7 +40,7 @@ public class FriendlySecretSharing {
         ImageIO.write(img, "png", new File(path));
     }
 
-    // ================== 2. FRIENDLY SECRET SHARING ==================
+    //  2. FRIENDLY SECRET SHARING 
     static int[][][][] makeShares(int[][][] I, int[][][] C) {
         int H = I[0].length, W = I[0][0].length;
         int[][][] F1 = new int[3][H][W], F2 = new int[3][H][W];
@@ -68,7 +68,7 @@ public class FriendlySecretSharing {
         return R;
     }
 
-    // ================== 3. NOISE SALT-AND-PEPPER ==================
+    //  3. NOISE SALT-AND-PEPPER 
     static int[][][] saltPepper(int[][][] img, double d, long seed) {
         Random rnd = new Random(seed);
         int H = img[0].length, W = img[0][0].length;
@@ -82,7 +82,7 @@ public class FriendlySecretSharing {
         return out;
     }
 
-    // ================== 4. METRIK: MSE, PSNR, SSIM ==================
+    //  4. METRIK: MSE, PSNR, SSIM 
 
     static double mse(int[][][] A, int[][][] B) {
         double sum = 0;
@@ -143,7 +143,7 @@ public class FriendlySecretSharing {
         return String.format("%.4f", v);
     }
 
-    // ================== 5. MAIN ==================
+    // 5. MAIN 
 
     public static void main(String[] args) throws Exception {
         String out = "output/";
