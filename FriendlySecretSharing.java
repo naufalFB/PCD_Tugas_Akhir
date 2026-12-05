@@ -6,7 +6,7 @@ import java.util.Random;
 
 public class FriendlySecretSharing {
 
-    static final int Q = 16;                                    // konstanta pembagi                    
+    static int Q = 16;                                    // konstanta pembagi                    
 
     // ================== 1. BACA & SIMPAN GAMBAR ==================
     static int[][][] readRGB(String path, int w, int h) throws Exception {
